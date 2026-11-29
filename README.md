@@ -14,7 +14,7 @@ A Chrome extension that gives each window its own **focus**: a named set of book
 - **Add a bookmark to another focus without switching:** in the save dialog, choose **Other bookmarks → Focus Bars → <focus name>**.
 - **Signed in to Chrome?** The save dialog offers the Bookmarks bar in your Google Account and the one saved only on this device. Choose the account one: bookmarks saved only on this device stay on the bar in every focus.
 - **Where bookmarks live.** Each focus's bookmarks are kept in **Other bookmarks → Focus Bars → <name>** while that focus isn't on the bar.
-- **Turn off the ⇄ folder** from the toolbar menu, or by deleting it.
+- **Turn off the ⇄ folder** from the toolbar menu. Any bookmarks you put in it move to the bar. (Deleting the folder by hand also turns it off, but deletes what's in it.)
 - **Keyboard shortcuts** (change them at `chrome://extensions/shortcuts`):
   - next focus: ⌃⇧→ on Mac, Alt+Shift+→ on Windows/Linux;
   - previous focus: ⌃⇧← on Mac, Alt+Shift+← on Windows/Linux;
@@ -27,7 +27,8 @@ A Chrome extension that gives each window its own **focus**: a named set of book
 - **Uninstalling:**
   - The bar keeps whichever focus was last on it.
   - Every other focus stays in **Other bookmarks → Focus Bars** as an ordinary folder.
-  - The **⇄** folder stays on the bar with links that no longer work. Delete it by hand.
+  - Untick **Show focus menu on bookmark bar** first. That removes the **⇄** folder and moves any bookmarks you put in it to the bar.
+  - If you've already uninstalled, the **⇄** folder stays with links that no longer work. Move out anything of yours, then delete it.
 
 ## Develop
 `npm test` runs the unit tests (Node's built-in runner, no dependencies) against an in-memory fake of `chrome.*`. Design documents and plans are in `docs/`.

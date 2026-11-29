@@ -1,6 +1,6 @@
-# Chrome Web Store submission: Focus Bars 1.0.0
+# Chrome Web Store submission: Focus Bars 1.0.2
 
-Copy each field into the Developer Dashboard. The upload file is `dist/focus-bars-1.0.0.zip` (built with `npm run package`).
+Copy each field into the Developer Dashboard. The upload file is `dist/focus-bars-1.0.2.zip` (built with `npm run package`).
 
 ---
 
@@ -40,7 +40,7 @@ GOOD TO KNOW
 • Chrome has one bookmark bar, so switching the focus changes what every window's bar shows. Each window still remembers its own focus.
 • With Chrome Sync on, or bookmarks saved to your Google Account, every switch is synced to your other devices. It works best on one device.
 • Signed in with bookmarks saved to your Google Account? Focus Bars switches your account bookmarks. Bookmarks saved only on this device stay on the bar in every focus; the toolbar menu tells you how many.
-• If you uninstall, delete the ⇄ folder from your bar by hand. Your other bookmarks stay where they are.
+• Before uninstalling, untick "Show focus menu on bookmark bar" in the toolbar menu. That removes the ⇄ folder and keeps any bookmarks you put in it. Your other bookmarks stay where they are.
 
 PRIVACY
 Focus Bars sends no data anywhere: no servers, no analytics, no ads. Your bookmarks stay in Chrome's own bookmark storage (and in your Google Account if Chrome saves them there).

@@ -135,7 +135,7 @@ function renderList() {
     toggle.addEventListener('change', () => act(() => send({ type: 'setShowSwitcher', value: toggle.checked })));
     parts.push(el('label', { className: 'setting' }, toggle, 'Show focus menu on bookmark bar'));
     if (toggle.checked) {
-      parts.push(el('p', { className: 'hint', textContent: 'If you remove Focus Bars, delete the ⇄ folder from your bar by hand.' }));
+      parts.push(el('p', { className: 'hint', textContent: 'Untick this before removing Focus Bars. Bookmarks you put in the ⇄ folder move to the bar.' }));
     }
   }
   app.replaceChildren(...parts);
