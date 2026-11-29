@@ -38,3 +38,7 @@ The user ran the check in a throwaway profile:
 3. With two windows and rapid switching, the folder stayed first and never appeared inside a focus folder.
 4. Unticking the popup checkbox removed the folder, and ticking it brought the folder back.
 5. Deleting the folder in the bookmark manager, then waiting for the worker to sleep: the folder stayed gone and the checkbox showed as unticked.
+
+## Turning the menu off keeps the user's bookmarks (2026-11-29, version 1.0.2)
+
+Up to 1.0.1, unticking "Show focus menu on bookmark bar" deleted the ⇄ folder with everything in it, including bookmarks the user had filed there. Now the menu's own links are deleted, anything else moves to the bar in the folder's place (so it joins the focus on the bar), and the folder is deleted only once it is empty. The extension no longer calls `removeTree` at all. An interrupted removal is finished on the next start.

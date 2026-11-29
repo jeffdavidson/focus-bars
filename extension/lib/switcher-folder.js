@@ -58,7 +58,7 @@ export async function syncSwitcher(api) {
     if (folder) {
       // Remove first, then forget it: a crash in between leaves a tracked id
       // with no folder, which the next sync reads as "off" — the right answer.
-      await bookmarks.removeTree(folder.id);
+      await removeMenu(bookmarks, folder);
       state.switcherId = null;
       await writeState(storage.local, state);
     }
@@ -91,10 +91,28 @@ export async function syncSwitcher(api) {
     if (!have) await bookmarks.create({ parentId: folder.id, ...want });
     else if (have.title !== want.title || have.url !== want.url) await bookmarks.update(have.id, want);
   }
-  for (const extra of links.slice(focusIds.length)) await bookmarks.removeTree(extra.id);
+  for (const extra of links.slice(focusIds.length)) await bookmarks.remove(extra.id);
 
   await writeState(storage.local, state);
   return state;
+}
+
+/**
+ * Take the menu off the bar. Anything the user filed in it moves to the bar, in
+ * the folder's place; only our own links and the then-empty folder are deleted
+ * (`remove`, never `removeTree`, so a bookmark added meanwhile can't go with it).
+ * Safe to run again after a crash part-way.
+ */
+async function removeMenu(bookmarks, folder) {
+  for (const k of await bookmarks.getChildren(folder.id)) {
+    if (isSwitchLink(k.url)) await bookmarks.remove(k.id);
+  }
+  let index = folder.index + 1;
+  for (const k of await bookmarks.getChildren(folder.id)) {
+    await bookmarks.move(k.id, { parentId: folder.parentId, index });
+    index += 1;
+  }
+  await bookmarks.remove(folder.id);
 }
 
 /**
