@@ -5,6 +5,7 @@ import { initialize, resolveRecovery } from './setup.js';
 import { listFocuses, createFocus, renameFocus, deleteFocus, handleExternalChange, drainActiveFolder } from './focuses.js';
 import { matchWindows, prunePrints } from './fingerprint.js';
 import { syncSwitcher, countOtherBarItems } from './switcher-folder.js';
+import { keepActiveNewest, isTouchLink } from './save-default.js';
 
 export const RESTORE_MS = 60_000;
 export const DEBOUNCE_MS = 2_000;
@@ -46,6 +47,7 @@ export function createController(api, {
     if (!state || state.needsRecovery) return;
     await swapBar(api, validFocus(state, focusId));
     await syncSwitcher(api);
+    await keepActiveNewest(api);
   }).then(updateBadge, async (e) => {
     // The bar didn't change; say so on the toolbar icon. The next good swap clears it.
     await api.action.setBadgeText({ text: '!' });
@@ -54,7 +56,10 @@ export function createController(api, {
   }));
 
   /** Bring the bar's switcher folder and the badge up to date. */
-  const refresh = () => exclusive(() => syncSwitcher(api)).then(updateBadge);
+  const refresh = () => exclusive(async () => {
+    await syncSwitcher(api);
+    await keepActiveNewest(api); // last, so ⌘D defaults to the focus on the bar
+  }).then(updateBadge);
 
   async function updateBadge() {
     const state = await readState(api.storage.local);
@@ -247,6 +252,8 @@ export function createController(api, {
     assign,
 
     async onBookmarkEvent(kind, id, info) {
+      // A temporary bookmark (this copy's, or another's through sync) changes nothing.
+      if (kind === 'removed' && isTouchLink(info?.node?.url)) return { changed: false };
       const r = await exclusive(async () => {
         if (kind === 'removed' && id === (await readState(api.storage.local))?.barId) {
           // The bar Chrome showed is gone (account bookmarks switched off): follow the one it shows now.
@@ -255,6 +262,7 @@ export function createController(api, {
         }
         const ext = await handleExternalChange(api, kind, id, info);
         const drained = await drainActiveFolder(api);
+        await keepActiveNewest(api);
         return { changed: ext.changed || drained.changed };
       });
       if (r.changed) await refresh();
@@ -262,8 +270,13 @@ export function createController(api, {
     },
 
     /** A new bookmark: if it landed in the active focus's folder, put it on the bar. */
-    async onBookmarkCreated() {
-      const r = await exclusive(() => drainActiveFolder(api));
+    async onBookmarkCreated(id, node) {
+      if (isTouchLink(node?.url)) return { changed: false }; // never answer one with another
+      const r = await exclusive(async () => {
+        const drained = await drainActiveFolder(api);
+        await keepActiveNewest(api);
+        return drained;
+      });
       if (r.changed) await refresh();
       return r;
     },

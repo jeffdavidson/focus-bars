@@ -134,3 +134,62 @@ test('a focus folder that vanished before its event is skipped, not fatal', asyn
   await syncSwitcher(api);
   assert.deepEqual(await entries(api, switcherId), [['✓ General', link(generalId)]]);
 });
+
+/** A menu on the bar that also holds the user's own bookmark and folder. */
+async function menuWithUserItems() {
+  const s = await seeded();
+  await patch(s.api, { showSwitcher: true, switcherId: null });
+  const { switcherId } = await syncSwitcher(s.api);
+  const mine = await s.api.bookmarks.create({ parentId: switcherId, title: 'mine', url: 'https://mine/' });
+  const folder = await s.api.bookmarks.create({ parentId: switcherId, title: 'My folder' });
+  const inner = await s.api.bookmarks.create({ parentId: folder.id, title: 'inner', url: 'https://inner/' });
+  return { ...s, switcherId, mine, folder, inner };
+}
+
+test('turning the menu off keeps bookmarks the user put in it, in order, at the start of the bar', async () => {
+  const { api, switcherId, mine, folder, inner } = await menuWithUserItems();
+  await patch(api, { showSwitcher: false });
+  const state = await syncSwitcher(api);
+  assert.deepEqual(api._titles('1'), ['mine', 'My folder', 'a', 'b', 'c']);
+  assert.ok(api._exists(mine.id), 'the same bookmark, moved rather than copied');
+  assert.deepEqual(api._titles(folder.id), ['inner']);
+  assert.ok(api._exists(inner.id));
+  assert.ok(!api._exists(switcherId));
+  assert.equal(state.switcherId, null);
+});
+
+test('turning the menu off is finished after a crash part-way, losing nothing', async () => {
+  const { api, switcherId } = await menuWithUserItems();
+  await patch(api, { showSwitcher: false });
+  api._failAfterMoves(1);
+  await assert.rejects(syncSwitcher(api));
+  const state = await syncSwitcher(api);
+  assert.deepEqual([...api._titles('1')].sort(), ['My folder', 'a', 'b', 'c', 'mine'].sort());
+  assert.ok(!api._exists(switcherId));
+  assert.equal(state.switcherId, null);
+});
+
+test('a bookmark added while the menu is being removed is never deleted with it', async () => {
+  const { api, switcherId } = await menuWithUserItems();
+  await patch(api, { showSwitcher: false });
+  let late = null;
+  api.bookmarks.onRemoved.addListener((id, info) => {
+    if (late || info.parentId !== switcherId) return;
+    late = 'pending';
+    api.bookmarks.create({ parentId: switcherId, title: 'late', url: 'https://late/' });
+  });
+  await syncSwitcher(api).catch(() => {}); // may stop; the next run finishes the job
+  await syncSwitcher(api);
+  assert.ok(late, 'the test added a bookmark part-way');
+  assert.ok(api._id('late'), 'the late bookmark survives');
+  assert.ok(!api._exists(switcherId));
+});
+
+test('turning the menu off and on again leaves exactly one menu', async () => {
+  const { api } = await menuWithUserItems();
+  await patch(api, { showSwitcher: false });
+  await syncSwitcher(api);
+  await patch(api, { showSwitcher: true });
+  await syncSwitcher(api);
+  assert.deepEqual(api._titles('1'), ['⇄ General', 'mine', 'My folder', 'a', 'b', 'c']);
+});

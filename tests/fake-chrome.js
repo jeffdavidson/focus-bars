@@ -38,6 +38,9 @@ function makeStorageArea() {
 export function createFakeChrome(seed = {}) {
   const nodes = new Map(); // id -> {id, parentId, title, url?, children?: string[], folderType?}
   let nextId = 100;
+  // Chrome's "date_folder_modified": the save dialog defaults to the newest ordinary folder.
+  let clock = 1000;
+  const bump = (folder) => { folder.dateGroupModified = ++clock; };
   let movesLeft = Infinity;
   let moveDelayMs = 0;
   const events = []; // every fired bookmark event, in order: {name, args}
@@ -51,7 +54,10 @@ export function createFakeChrome(seed = {}) {
     const id = fixedId ?? String(nextId++);
     const node = { id, parentId, title: title ?? '' };
     if (url !== undefined) node.url = url;
-    else node.children = [];
+    else {
+      node.children = [];
+      node.dateGroupModified = 0;
+    }
     if (folderType) node.folderType = folderType;
     if (syncing !== undefined) node.syncing = syncing;
     nodes.set(id, node);
@@ -97,6 +103,7 @@ export function createFakeChrome(seed = {}) {
     }
     if (n.url !== undefined) out.url = n.url;
     if (n.folderType) out.folderType = n.folderType;
+    if (n.children) out.dateGroupModified = n.dateGroupModified;
     const syncing = syncingOf(n);
     if (syncing !== undefined) out.syncing = syncing;
     if (deep && n.children) out.children = n.children.map((c) => view(nodes.get(c), true));
@@ -144,6 +151,9 @@ export function createFakeChrome(seed = {}) {
         detach(nodes.get(id));
         parent.children.splice(index, 0, id);
       }
+      // AddURL bumps the parent; the extension API bumps it for a new folder too.
+      if (url === undefined) nodes.get(id).dateGroupModified = ++clock;
+      bump(parent);
       const v = view(nodes.get(id), false);
       fire(onCreated, 'onCreated', id, v);
       return v;
@@ -163,6 +173,8 @@ export function createFakeChrome(seed = {}) {
       n.parentId = target.id;
       if (index == null || index > target.children.length) target.children.push(n.id);
       else target.children.splice(index, 0, n.id);
+      // Move bumps only the new parent, and not at all when nothing actually moved.
+      if (target.id !== oldParentId || target.children.indexOf(n.id) !== oldIndex) bump(target);
       fire(onMoved, 'onMoved', n.id, {
         parentId: target.id,
         index: target.children.indexOf(n.id),
@@ -279,6 +291,15 @@ export function createFakeChrome(seed = {}) {
     _dropNode: (id) => {
       detach(nodes.get(id));
       dropSubtree(id);
+    },
+    /** The folder Chrome's ⌘D would preselect: the newest ordinary (non-top-level) folder. */
+    _defaultFolder: () => {
+      let best = null;
+      for (const n of nodes.values()) {
+        if (!n.children || n.parentId == null || n.folderType) continue;
+        if (!best || n.dateGroupModified > best.dateGroupModified) best = n;
+      }
+      return best?.id ?? null;
     },
     /** Whether a node exists. */
     _exists: (id) => nodes.has(String(id)),

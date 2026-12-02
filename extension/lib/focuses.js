@@ -1,7 +1,8 @@
 import { findRoots, getExisting } from './roots.js';
 import { readState, writeState, readWindows, writeWindows } from './store.js';
-import { moveAllChildren } from './swap.js';
 import { ROOT_TITLE, GENERAL_TITLE, REMOVED_PREFIX, RECOVERED_TITLE } from './setup.js';
+import { isSwitchLink } from './switcher-folder.js';
+import { isTouchLink } from './save-default.js';
 
 /** @returns {Promise<{id: string, name: string}[]>} */
 export async function listFocuses(api) {
@@ -138,21 +139,43 @@ export async function handleExternalChange(api, kind, id, info = {}) {
 }
 
 /**
- * While a focus is on the bar its folder should be empty. Anything the user
- * adds there (⌘D into "Dev", a drag in the bookmark manager) belongs on the bar,
- * so move it to the end of the bar. Decided from the folder's contents now.
+ * Put saves that landed somewhere unhelpful onto the end of the bar, deciding
+ * from the folders' contents now:
+ * - the active focus's folder (it stays empty while its bookmarks are on the bar);
+ * - the ⇄ menu (it holds only Focus Bars' switch links);
+ * - bookmarks straight in the Focus Bars folder (its folders stay: focuses,
+ *   "Removed –" folders and the user's own).
+ * Focus Bars' temporary bookmark (see keepActiveNewest) is deleted, never moved.
  * @returns {Promise<{changed: boolean}>}
  */
 export async function drainActiveFolder(api) {
   const state = await readState(api.storage.local);
   if (!state || state.journal || state.needsRecovery) return { changed: false };
+  const { bookmarks } = api;
+  let changed = await collect(bookmarks, state.activeId, state.barId, () => true);
+  if (state.switcherId) changed = (await collect(bookmarks, state.switcherId, state.barId, (k) => !isSwitchLink(k.url))) || changed;
+  changed = (await collect(bookmarks, state.rootId, state.barId, (k) => k.url !== undefined)) || changed;
+  return { changed };
+}
+
+/** Move `fromId`'s children that `wanted` picks to the end of the bar. @returns whether anything changed */
+async function collect(bookmarks, fromId, barId, wanted) {
   let kids;
   try {
-    kids = await api.bookmarks.getChildren(state.activeId);
+    kids = await bookmarks.getChildren(fromId);
   } catch {
-    return { changed: false }; // folder missing: setup/recovery repairs it
+    return false; // folder missing: setup/recovery repairs it
   }
-  if (kids.length === 0) return { changed: false };
-  await moveAllChildren(api.bookmarks, state.activeId, state.barId);
-  return { changed: true };
+  let changed = false;
+  for (const k of kids) {
+    if (!isTouchLink(k.url) && !wanted(k)) continue;
+    try {
+      if (isTouchLink(k.url)) await bookmarks.remove(k.id);
+      else await bookmarks.move(k.id, { parentId: barId });
+      changed = true;
+    } catch {
+      // gone meanwhile (deleted by the user or by Sync)
+    }
+  }
+  return changed;
 }
