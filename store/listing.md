@@ -24,8 +24,9 @@ HOW IT WORKS
 • Each window remembers its focus, even after you quit and reopen Chrome.
 
 ADDING BOOKMARKS
-• To the current focus: bookmark as usual (⌘D on Mac, Ctrl+D on Windows/Linux, or the ☆ star) and save to the Bookmarks bar. It belongs to the focus that's on the bar.
-• To another focus without switching: in the save dialog, choose Other bookmarks → Focus Bars → <focus name>.
+• To the current focus: bookmark as usual (⌘D on Mac, Ctrl+D on Windows/Linux, or the ☆ star). The save dialog suggests the focus that's on the bar, and the bookmark goes onto the bar.
+• To another focus without switching: in the save dialog's folder list, choose that focus's name.
+• Saved one to ⇄ or straight into Focus Bars by mistake? It moves to the end of the bar.
 • Signed in to Chrome? Save to the Bookmarks bar in your Google Account. Bookmarks saved only on this device stay on the bar in every focus.
 
 KEYBOARD SHORTCUTS (change them at chrome://extensions/shortcuts)
@@ -39,6 +40,7 @@ Bookmarks are only ever moved, never deleted. While a focus isn't on the bar, it
 GOOD TO KNOW
 • Chrome has one bookmark bar, so switching the focus changes what every window's bar shows. Each window still remembers its own focus.
 • With Chrome Sync on, or bookmarks saved to your Google Account, every switch is synced to your other devices. It works best on one device.
+• Install Focus Bars in only one Chrome profile per Google Account. Profiles and computers signed in to the same account can share bookmarks, and two copies moving the same bookmarks mix up your focuses.
 • Signed in with bookmarks saved to your Google Account? Focus Bars switches your account bookmarks. Bookmarks saved only on this device stay on the bar in every focus; the toolbar menu tells you how many.
 • Before uninstalling, untick "Show focus menu on bookmark bar" in the toolbar menu. That removes the ⇄ folder and keeps any bookmarks you put in it. Your other bookmarks stay where they are.
 

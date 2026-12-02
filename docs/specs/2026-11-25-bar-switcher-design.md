@@ -42,3 +42,11 @@ The user ran the check in a throwaway profile:
 ## Turning the menu off keeps the user's bookmarks (2026-11-29, version 1.0.2)
 
 Up to 1.0.1, unticking "Show focus menu on bookmark bar" deleted the ⇄ folder with everything in it, including bookmarks the user had filed there. Now the menu's own links are deleted, anything else moves to the bar in the folder's place (so it joins the focus on the bar), and the folder is deleted only once it is empty. The extension no longer calls `removeTree` at all. An interrupted removal is finished on the next start.
+
+## ⌘D defaults to the focus on the bar (2026-12-01, version 1.0.2)
+
+Chrome's save dialog (⌘D) saves into the most recently changed ordinary folder: adding or moving a bookmark into a folder counts, while removing, renaming and the bars themselves don't. A swap fills the old focus's folder and the ⇄ menu gains links, so ⌘D used to suggest the old focus or ⇄, and saves disappeared from the bar. The user confirmed the rule in real Chrome: after a bookmark was moved into General, ⌘D defaulted to General; reordering the bar did not make the bar the default.
+
+Now, at the end of every locked step, if any Focus Bars folder (the Focus Bars folder, ⇄ or another focus) is newer than the active focus's folder, Focus Bars adds and removes a temporary bookmark (`touch.html`) there. ⌘D then suggests the focus on the bar, and the existing rule moves what's saved there onto the bar. The user's own folders are never compared, so Chrome's default after a save into one of them is left alone. A temporary bookmark left by a crash is deleted, never moved.
+
+Saves into ⇄ (anything but its links) and bookmarks saved straight into the Focus Bars folder also move to the end of the bar. Folders in the Focus Bars folder stay put.
