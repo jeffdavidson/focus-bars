@@ -151,3 +151,28 @@ test('creating a focus makes it the default once it is on the bar', async () => 
   const { id } = await ctl.handleMessage({ type: 'create', windowId: 1, name: 'Music' });
   assert.equal(api._defaultFolder(), id);
 });
+
+test("the temporary bookmark's own events start nothing more", async () => {
+  const { api, ctl, devId } = await setup();
+  const from = api._events.length;
+  await switchTo(ctl, devId);
+  const before = touches(api);
+  for (const e of api._events.slice(from)) {
+    if (e.name === 'onCreated') await ctl.onBookmarkCreated(...e.args);
+    if (e.name === 'onRemoved') await ctl.onBookmarkEvent('removed', ...e.args);
+    if (e.name === 'onMoved') await ctl.onBookmarkEvent('moved', ...e.args);
+  }
+  assert.equal(touches(api), before);
+});
+
+test("another copy's temporary bookmark (through sync) doesn't make this copy add one", async () => {
+  const { api, ctl, devId } = await setup({ menu: false });
+  const before = touches(api);
+  const theirs = await api.bookmarks.create({ parentId: devId, title: 'Focus Bars', url: 'chrome-extension://other/touch.html' });
+  await api.bookmarks.remove(theirs.id);
+  const created = api._events.findLast((e) => e.name === 'onCreated');
+  const removed = api._events.findLast((e) => e.name === 'onRemoved');
+  await ctl.onBookmarkCreated(...created.args);
+  await ctl.onBookmarkEvent('removed', ...removed.args);
+  assert.equal(touches(api), before + 1, 'only the other copy\'s one');
+});

@@ -5,7 +5,7 @@ import { initialize, resolveRecovery } from './setup.js';
 import { listFocuses, createFocus, renameFocus, deleteFocus, handleExternalChange, drainActiveFolder } from './focuses.js';
 import { matchWindows, prunePrints } from './fingerprint.js';
 import { syncSwitcher, countOtherBarItems } from './switcher-folder.js';
-import { keepActiveNewest } from './save-default.js';
+import { keepActiveNewest, isTouchLink } from './save-default.js';
 
 export const RESTORE_MS = 60_000;
 export const DEBOUNCE_MS = 2_000;
@@ -252,6 +252,8 @@ export function createController(api, {
     assign,
 
     async onBookmarkEvent(kind, id, info) {
+      // A temporary bookmark (this copy's, or another's through sync) changes nothing.
+      if (kind === 'removed' && isTouchLink(info?.node?.url)) return { changed: false };
       const r = await exclusive(async () => {
         if (kind === 'removed' && id === (await readState(api.storage.local))?.barId) {
           // The bar Chrome showed is gone (account bookmarks switched off): follow the one it shows now.
@@ -268,7 +270,8 @@ export function createController(api, {
     },
 
     /** A new bookmark: if it landed in the active focus's folder, put it on the bar. */
-    async onBookmarkCreated() {
+    async onBookmarkCreated(id, node) {
+      if (isTouchLink(node?.url)) return { changed: false }; // never answer one with another
       const r = await exclusive(async () => {
         const drained = await drainActiveFolder(api);
         await keepActiveNewest(api);
